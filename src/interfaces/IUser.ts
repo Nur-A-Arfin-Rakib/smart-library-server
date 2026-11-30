@@ -11,6 +11,7 @@ export interface IUser extends Document {
   role: UserRole;
   avatarUrl?: string;
   studentId?: string; // used for digital library card / QR
+  rfidCardId?: string; // RFID card UID for automatic attendance
   department?: string;
   isVerified: boolean;
   comparePassword(candidatePassword: string): Promise<boolean>;

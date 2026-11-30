@@ -105,7 +105,14 @@ export const borrowBook = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    const dueDate = new Date(Date.now() + BORROW_DURATION_DAYS * 24 * 60 * 60 * 1000);
+    // Support flexible borrowing duration chosen by the student (e.g. 7, 14, 21, 30 days)
+    const { durationDays } = req.body || {};
+    let days = Number(durationDays);
+    if (!days || isNaN(days) || days < 1 || days > 30) {
+      days = BORROW_DURATION_DAYS;
+    }
+
+    const dueDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
     const record = await BorrowRecord.create({
       student: studentId,

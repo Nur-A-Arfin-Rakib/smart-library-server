@@ -1,6 +1,8 @@
 import { Response } from "express";
 import { isValidObjectId } from "mongoose";
 import User from "../models/User";
+import BorrowRecord from "../models/BorrowRecord";
+import { calculateFine } from "../utils/fine";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { UserRole } from "../interfaces/IUser";
 
@@ -83,5 +85,34 @@ export const deleteUser = async (req: AuthRequest, res: Response): Promise<void>
     res.status(200).json({ message: "User deleted" });
   } catch (error) {
     res.status(500).json({ message: "Failed to delete user", error: (error as Error).message });
+  }
+};
+
+// @route GET /api/admin/users/:id/borrows
+// Allows Admin to view all books borrowed by a specific student
+export const getUserBorrows = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      res.status(400).json({ message: "Invalid user ID format" });
+      return;
+    }
+
+    const records = await BorrowRecord.find({ student: id })
+      .populate("book", "title author isbn shelfLocation")
+      .sort({ createdAt: -1 });
+
+    const withLiveFine = records.map((r) => {
+      const liveFine =
+        r.status === "borrowed" || r.status === "overdue"
+          ? calculateFine(r.dueDate)
+          : r.fine;
+      const isPaid = liveFine === 0 ? true : r.finePaid;
+      return { ...r.toObject(), liveFine, finePaid: isPaid };
+    });
+
+    res.status(200).json(withLiveFine);
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch user borrow records", error: (error as Error).message });
   }
 };

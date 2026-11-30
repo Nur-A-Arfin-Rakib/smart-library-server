@@ -5,7 +5,8 @@ import { createZone, listZones, deleteZone, addSeat, deleteSeat } from "../contr
 import { createBook, updateBook, deleteBook, listAllBooks } from "../controllers/bookAdminController";
 import { getOverview, getOccupancyTrend, getPopularZones } from "../controllers/analyticsController";
 import { createNotice, deleteNotice } from "../controllers/noticeController";
-import { listUsers, updateUserRole, deleteUser } from "../controllers/userAdminController";
+import { listUsers, updateUserRole, deleteUser, getUserBorrows } from "../controllers/userAdminController";
+import { listBorrows } from "../controllers/librarianController";
 
 const router = Router();
 
@@ -19,6 +20,10 @@ router.get("/dashboard-check", (req: AuthRequest, res: Response) => {
 router.get("/users", listUsers);
 router.patch("/users/:id/role", updateUserRole);
 router.delete("/users/:id", deleteUser);
+router.get("/users/:id/borrows", getUserBorrows);
+
+// Borrow records across all students
+router.get("/borrows", listBorrows);
 
 // Zone & seat management
 router.post("/zones", createZone);

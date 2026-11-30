@@ -10,7 +10,7 @@ export interface IZone extends Document {
 
 const zoneSchema = new Schema<IZone>(
   {
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, unique: true },
     description: { type: String },
     restrictedToDepartment: { type: String },
     totalSeats: { type: Number, required: true, default: 0 },

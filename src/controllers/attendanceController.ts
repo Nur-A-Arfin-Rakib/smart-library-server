@@ -1,5 +1,6 @@
 import { Response } from "express";
 import crypto from "crypto";
+import { isValidObjectId } from "mongoose";
 import Otp from "../models/Otp";
 import Attendance from "../models/Attendance";
 import User from "../models/User";
@@ -88,5 +89,83 @@ export const getMyAttendance = async (req: AuthRequest, res: Response): Promise<
     res.status(200).json(records);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch attendance", error: (error as Error).message });
+  }
+};
+
+// @route POST /api/attendance/scan
+// Automatic attendance tracking using RFID tap or QR Scanner.
+// Accepts: { identifier?: string, type?: "auto" | "entry" | "exit", method?: "rfid" | "qr" }
+// Can auto-detect entry vs exit based on student's last recorded status.
+export const scanAttendance = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { identifier, type, method } = req.body as {
+      identifier?: string;
+      type?: "auto" | "entry" | "exit";
+      method?: "rfid" | "qr";
+    };
+
+    const targetTerm = identifier?.trim() || req.user?.id;
+    if (!targetTerm) {
+      res.status(400).json({ message: "Student identifier (RFID UID, Student ID, or QR code) is required" });
+      return;
+    }
+
+    // Look up student by studentId, rfidCardId, email, or _id
+    const queryConditions: any[] = [
+      { studentId: targetTerm },
+      { rfidCardId: targetTerm },
+      { email: targetTerm.toLowerCase() },
+    ];
+    if (isValidObjectId(targetTerm)) {
+      queryConditions.push({ _id: targetTerm });
+    }
+
+    const student = await User.findOne({ $or: queryConditions });
+    if (!student) {
+      res.status(404).json({ message: `No registered student found for identifier "${targetTerm}"` });
+      return;
+    }
+
+    // Determine entry or exit
+    let actionType: "entry" | "exit" = "entry";
+    if (type === "entry" || type === "exit") {
+      actionType = type;
+    } else {
+      // Auto-toggle: check latest attendance record for this student
+      const lastRecord = await Attendance.findOne({ student: student._id }).sort({ createdAt: -1 });
+      if (lastRecord && lastRecord.type === "entry") {
+        actionType = "exit";
+      } else {
+        actionType = "entry";
+      }
+    }
+
+    const scanMethod = method === "qr" ? "qr" : "rfid";
+
+    const attendance = await Attendance.create({
+      student: student._id,
+      type: actionType,
+      method: scanMethod,
+      identifier: targetTerm,
+    });
+
+    const actionText = actionType === "entry" ? "Entry (Check-In)" : "Exit (Check-Out)";
+    const methodText = scanMethod === "qr" ? "QR Scanner" : "RFID Gate Tap";
+
+    res.status(200).json({
+      message: `Automatic ${actionText} recorded via ${methodText} for ${student.name}`,
+      attendance,
+      action: actionType,
+      method: scanMethod,
+      student: {
+        _id: student._id,
+        name: student.name,
+        email: student.email,
+        studentId: student.studentId || "N/A",
+        department: student.department || "General",
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Automatic attendance scan failed", error: (error as Error).message });
   }
 };

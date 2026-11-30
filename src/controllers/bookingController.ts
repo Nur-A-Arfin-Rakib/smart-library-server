@@ -98,6 +98,22 @@ export const createBooking = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
+    // Restrict each student to one active seat booking at any given time, regardless of zone
+    const existingActiveBooking = await Booking.findOne({
+      student: studentId,
+      status: { $in: ["booked", "checked-in"] },
+      endTime: { $gt: new Date() },
+    }).populate("zone", "name").populate("seat", "seatNumber");
+
+    if (existingActiveBooking) {
+      const zoneName = (existingActiveBooking.zone as any)?.name || "another zone";
+      const seatNum = (existingActiveBooking.seat as any)?.seatNumber || "";
+      res.status(409).json({
+        message: `You already have an active booking (${seatNum ? `Seat ${seatNum} in ` : ""}${zoneName}). Each student is restricted to one active seat booking at a time across all zones.`,
+      });
+      return;
+    }
+
     const seat = await Seat.findById(seatId);
     if (!seat) {
       res.status(404).json({ message: "Seat not found" });

@@ -21,6 +21,7 @@ const userSchema = new Schema<IUser>(
     },
     avatarUrl: { type: String },
     studentId: { type: String, unique: true, sparse: true },
+    rfidCardId: { type: String, unique: true, sparse: true },
     department: { type: String },
     isVerified: { type: Boolean, default: false },
   },

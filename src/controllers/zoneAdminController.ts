@@ -8,11 +8,25 @@ import { AuthRequest } from "../middleware/authMiddleware";
 export const createZone = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { name, description, restrictedToDepartment } = req.body;
-    if (!name) {
+    if (!name || !name.trim()) {
       res.status(400).json({ message: "Zone name is required" });
       return;
     }
-    const zone = await Zone.create({ name, description, restrictedToDepartment, totalSeats: 0 });
+
+    const existingZone = await Zone.findOne({
+      name: { $regex: new RegExp(`^${name.trim()}$`, "i") },
+    });
+    if (existingZone) {
+      res.status(409).json({ message: "A zone with this name already exists. Each zone must have a unique name." });
+      return;
+    }
+
+    const zone = await Zone.create({
+      name: name.trim(),
+      description,
+      restrictedToDepartment,
+      totalSeats: 0,
+    });
     res.status(201).json(zone);
   } catch (error) {
     res.status(500).json({ message: "Failed to create zone", error: (error as Error).message });

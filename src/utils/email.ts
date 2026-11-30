@@ -111,7 +111,7 @@ export function borrowConfirmationEmail(params: {
       "Borrow confirmed",
       `<p>Hi ${studentName},</p>
        <p>You've borrowed <b>${bookTitle}</b>. It's due back by
-       <b>${dueDate.toLocaleDateString()}</b> — a fine of Tk 5/day applies after that.</p>
+       <b>${dueDate.toLocaleDateString()}</b> — a fine of ৳5/day applies after that.</p>
        <p>We'll remind you 3 days before the due date.</p>`
     ),
   };
@@ -129,7 +129,7 @@ export function dueDateReminderEmail(params: {
       "Return reminder",
       `<p>Hi ${studentName},</p>
        <p><b>${bookTitle}</b> is due on <b>${dueDate.toLocaleDateString()}</b>.
-       Return or renew it before then to avoid a late fine (Tk 5/day).</p>`
+       Return or renew it before then to avoid a late fine (৳5/day).</p>`
     ),
   };
 }
@@ -150,7 +150,7 @@ export function returnConfirmationEmail(params: {
          onTime
            ? `<p>Thanks for returning <b>${bookTitle}</b> on time — no fine applied.</p>`
            : `<p><b>${bookTitle}</b> has been marked as returned. A late fine of
-              <b>Tk ${fine}</b> applies — please clear it before borrowing another book.</p>`
+              <b>৳${fine}</b> applies — please clear it before borrowing another book.</p>`
        }`
     ),
   };
